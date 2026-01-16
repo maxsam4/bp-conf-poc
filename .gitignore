@@ -15,3 +15,6 @@
 
 # Config overrides
 *.local.yaml
+
+# Benchmarks
+benchmark_results/

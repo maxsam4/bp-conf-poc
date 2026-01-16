@@ -2,8 +2,8 @@
 set -e
 
 # Configuration
-REQUESTS=${1:-100000}
-CONCURRENCY=${2:-100}
+REQUESTS=${1:-10000}
+CONCURRENCY=${2:-5}
 OUTPUT_DIR="benchmark_results"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 RESULT_DIR="${OUTPUT_DIR}/${TIMESTAMP}"
@@ -24,9 +24,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Export benchmark mode for all docker compose commands
+export BENCHMARK_MODE=true
+
 # Start services with benchmark mode
 echo "Starting services with BENCHMARK_MODE=true..."
-BENCHMARK_MODE=true docker compose up -d --build 2>&1 | grep -E "(Built|Created|Started|Healthy)" || true
+docker compose up -d --build 2>&1 | grep -E "(Built|Created|Started|Healthy)" || true
 
 # Wait for all services to be healthy
 echo "Waiting for services to be healthy..."
@@ -46,6 +49,17 @@ echo ""
 # Clear any existing logs
 docker compose logs --since=1s >/dev/null 2>&1 || true
 
+# Force recreate gateway and sidecar to pick up BENCHMARK_MODE
+echo "Recreating services with BENCHMARK_MODE=true..."
+docker compose up -d --force-recreate gateway sidecar 2>&1 | grep -v "^time=" || true
+sleep 3
+
+# Verify benchmark mode is enabled
+echo "Verifying BENCHMARK_MODE..."
+docker compose exec -T sidecar printenv BENCHMARK_MODE 2>/dev/null || echo "Could not verify"
+docker compose exec -T gateway printenv BENCHMARK_MODE 2>/dev/null || echo "Could not verify"
+echo ""
+
 # Run benchmark
 echo "Running benchmark ($REQUESTS requests, $CONCURRENCY concurrent)..."
 START_TIME=$(date +%s.%N)
@@ -60,19 +74,19 @@ END_TIME=$(date +%s.%N)
 # Collect logs from all services
 echo ""
 echo "Collecting logs from all services..."
-docker compose logs bor 2>/dev/null | grep -E '"stage"' > "$RESULT_DIR/bor_logs.txt" || true
-docker compose logs sidecar 2>/dev/null | grep -E '"stage"' > "$RESULT_DIR/sidecar_logs.txt" || true
-docker compose logs gateway 2>/dev/null | grep -E '"stage"' > "$RESULT_DIR/gateway_logs.txt" || true
+docker compose logs --no-log-prefix bor 2>/dev/null | grep -E 'request_id.*stage|stage.*request_id' > "$RESULT_DIR/bor_logs.txt" || true
+docker compose logs --no-log-prefix sidecar 2>/dev/null | grep -E 'request_id.*stage|stage.*request_id' > "$RESULT_DIR/sidecar_logs.txt" || true
+docker compose logs --no-log-prefix gateway 2>/dev/null | grep -E 'request_id.*stage|stage.*request_id' > "$RESULT_DIR/gateway_logs.txt" || true
 
 # Combine all benchmark logs
-cat "$RESULT_DIR/bench_output.txt" | grep -E '"stage"' > "$RESULT_DIR/bench_logs.txt" || true
+cat "$RESULT_DIR/bench_output.txt" | grep -E 'request_id.*stage|stage.*request_id' > "$RESULT_DIR/bench_logs.txt" || true
 
-# Create combined log file
+# Create combined log file - extract JSON objects
 cat "$RESULT_DIR/bor_logs.txt" \
     "$RESULT_DIR/sidecar_logs.txt" \
     "$RESULT_DIR/gateway_logs.txt" \
     "$RESULT_DIR/bench_logs.txt" 2>/dev/null | \
-    grep -oE '\{[^}]+\}' | \
+    grep -oE '\{"request_id"[^}]+\}|\{"stage"[^}]+\}' | \
     sort > "$RESULT_DIR/all_logs.json"
 
 echo "Logs collected: $(wc -l < "$RESULT_DIR/all_logs.json") entries"

@@ -11,7 +11,7 @@
 *.swp
 
 # Generated
-*.pb.go
+# *.pb.go  # Tracking generated proto files for this project
 
 # Config overrides
 *.local.yaml

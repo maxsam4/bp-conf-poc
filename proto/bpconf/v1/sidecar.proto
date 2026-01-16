@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package bpconf.v1;
+
+option go_package = "github.com/user/bp-confs/gen/bpconf/v1;bpconfv1";
+
+service BpconfSidecar {
+  rpc SubmitTransaction(SubmitTxRequest) returns (SubmitTxResponse);
+  rpc HealthCheck(HealthCheckRequest) returns (HealthCheckResponse);
+}
+
+message SubmitTxRequest {
+  bytes raw_tx = 1;
+  string request_id = 2; // Only populated in benchmark mode
+}
+
+message SubmitTxResponse {
+  string tx_hash = 1;
+  Status status = 2;
+  string error = 3;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_ACCEPTED = 1;
+  STATUS_REJECTED = 2;
+  STATUS_ERROR = 3;
+}
+
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+  bool healthy = 1;
+  string message = 2;
+}

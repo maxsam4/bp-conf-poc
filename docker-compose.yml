@@ -3,7 +3,7 @@ version: '3.8'
 services:
   bor:
     image: 0xpolygon/bor:latest
-    command: --dev --dev.period=1 --ipcpath=/var/run/bor/bor.ipc --http --http.addr=0.0.0.0 --http.port=8546
+    command: --dev --dev.period=1 --syncmode=stateless --ipcpath=/var/run/bor/bor.ipc --http --http.addr=0.0.0.0 --http.port=8546
     volumes:
       - bor-ipc:/var/run/bor
     healthcheck:

@@ -9,7 +9,7 @@ RUN CGO_ENABLED=0 go build -o /sidecar ./cmd/sidecar
 
 FROM alpine:3.19
 
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates netcat-openbsd
 
 COPY --from=builder /sidecar /sidecar
 COPY configs/sidecar.docker.yaml /etc/bpconf/sidecar.yaml

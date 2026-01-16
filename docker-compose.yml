@@ -3,14 +3,15 @@ version: '3.8'
 services:
   bor:
     image: 0xpolygon/bor:latest
-    command: --dev --dev.period=1 --ipcpath=/var/run/bor/bor.ipc
+    command: --dev --dev.period=1 --ipcpath=/var/run/bor/bor.ipc --http --http.addr=0.0.0.0 --http.port=8546
     volumes:
       - bor-ipc:/var/run/bor
     healthcheck:
-      test: ["CMD", "test", "-S", "/var/run/bor/bor.ipc"]
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8546"]
       interval: 2s
       timeout: 5s
-      retries: 10
+      retries: 30
+      start_period: 10s
 
   sidecar:
     build:
@@ -40,6 +41,11 @@ services:
       - "8545:8545"
     environment:
       - BENCHMARK_MODE=${BENCHMARK_MODE:-false}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8545"]
+      interval: 2s
+      timeout: 5s
+      retries: 5
 
   bench:
     build:
@@ -47,7 +53,7 @@ services:
       dockerfile: docker/Dockerfile.bench
     depends_on:
       gateway:
-        condition: service_started
+        condition: service_healthy
     environment:
       - GATEWAY_URL=http://gateway:8545
     profiles:

@@ -1,16 +1,16 @@
-# Pre-Confirmation Service for Polygon
+# BP-Confirmation Service for Polygon
 
 **Date:** 2026-01-17
 **Status:** Approved
 
 ## Overview
 
-A pre-confirmation service for Polygon that allows users to submit transactions and receive confirmation that they have been accepted into a block producer's mempool before block inclusion.
+A bp-confirmation service for Polygon that allows users to submit transactions and receive confirmation that they have been accepted into a block producer's mempool before block inclusion.
 
 ### Components
 
-- **Pre-conf Gateway** - Single entry point for users. Accepts JSON-RPC requests, forwards to appropriate sidecar via gRPC, returns confirmation.
-- **Pre-conf Sidecar** - Runs alongside each Bor block producer. Receives transactions from gateway, injects into Bor via IPC, confirms acceptance.
+- **BP-conf Gateway** - Single entry point for users. Accepts JSON-RPC requests, forwards to appropriate sidecar via gRPC, returns confirmation.
+- **BP-conf Sidecar** - Runs alongside each Bor block producer. Receives transactions from gateway, injects into Bor via IPC, confirms acceptance.
 - **Bor (stateless mode)** - Standard Polygon Bor node for testing.
 
 ### Request Flow
@@ -37,7 +37,7 @@ User → [JSON-RPC] → Gateway → [gRPC] → Sidecar → [IPC] → Bor mempool
 ## Project Structure
 
 ```
-pre-confs/
+bp-confs/
 ├── cmd/
 │   ├── gateway/          # Gateway binary
 │   └── sidecar/          # Sidecar binary
@@ -56,7 +56,7 @@ pre-confs/
 ### External API (JSON-RPC)
 
 - Endpoint: `POST /`
-- Method: `preconf_sendRawTransaction`
+- Method: `bpconf_sendRawTransaction`
 - Params: `[signedTxHex]`
 - Response: `{txHash, status, timestamp}`
 
@@ -143,7 +143,7 @@ benchmark:
 ### gRPC Service Definition
 
 ```protobuf
-service PreconfSidecar {
+service BpconfSidecar {
   rpc SubmitTransaction(SubmitTxRequest) returns (SubmitTxResponse);
   rpc HealthCheck(Empty) returns (HealthResponse);
 }
@@ -316,7 +316,7 @@ docker compose --profile bench up
 - `TestValidateTx_TooLarge` - rejects tx > 128KB
 - `TestValidateTx_InvalidHex` - rejects malformed hex input
 - `TestBPSelector_ReturnsFirstSidecar` - placeholder returns first configured
-- `TestJSONRPC_ParseRequest` - parses valid preconf_sendRawTransaction
+- `TestJSONRPC_ParseRequest` - parses valid bpconf_sendRawTransaction
 - `TestJSONRPC_InvalidMethod` - rejects unknown methods
 
 ### Unit Tests - Sidecar

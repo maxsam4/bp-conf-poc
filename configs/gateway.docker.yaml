@@ -1,0 +1,16 @@
+server:
+  host: "0.0.0.0"
+  port: 8545
+  read_timeout: 10s
+  write_timeout: 10s
+
+sidecars:
+  - name: "bp-1"
+    address: "sidecar:9000"
+
+validation:
+  min_tx_size: 10
+  max_tx_size: 131072
+
+benchmark:
+  enabled: false

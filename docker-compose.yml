@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  bor:
+    image: 0xpolygon/bor:latest
+    command: --dev --dev.period=1 --ipcpath=/var/run/bor/bor.ipc
+    volumes:
+      - bor-ipc:/var/run/bor
+    healthcheck:
+      test: ["CMD", "test", "-S", "/var/run/bor/bor.ipc"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+
+  sidecar:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.sidecar
+    depends_on:
+      bor:
+        condition: service_healthy
+    volumes:
+      - bor-ipc:/var/run/bor:ro
+    environment:
+      - BENCHMARK_MODE=${BENCHMARK_MODE:-false}
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "9000"]
+      interval: 2s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.gateway
+    depends_on:
+      sidecar:
+        condition: service_healthy
+    ports:
+      - "8545:8545"
+    environment:
+      - BENCHMARK_MODE=${BENCHMARK_MODE:-false}
+
+  bench:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.bench
+    depends_on:
+      gateway:
+        condition: service_started
+    environment:
+      - GATEWAY_URL=http://gateway:8545
+    profiles:
+      - bench
+
+volumes:
+  bor-ipc:

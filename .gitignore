@@ -1,0 +1,17 @@
+# Binaries
+/bin/
+*.exe
+
+# Build
+/build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Generated
+*.pb.go
+
+# Config overrides
+*.local.yaml
